@@ -1,0 +1,110 @@
+fieldset.content {margin:0;border:0;min-width:0}
+.lucide {height:19px;width:19px;flex-shrink:0}
+.feedback {font-size:13px;color:#ad4932;overflow-wrap:anywhere}
+.actions {align-items:center;flex-wrap:wrap}
+.actions .grow {min-width:0;flex-basis:125px;font-size:13px}
+.item-actions {display:grid;gap:12px}
+.draft-notice,.draft-help {padding:14px 16px;border-radius:14px;background:var(--mint);font-size:13px;color:var(--deep)}
+.draft-notice {display:flex;gap:12px;align-items:center;margin:16px 0}
+.draft-notice .grow,.resume-file .grow {min-width:0}
+.draft-notice b,.draft-notice small {display:block}
+.draft-notice small {margin-top:4px;color:var(--sub)}
+.draft-help {margin-bottom:16px}
+.resume-file {margin-top:10px}
+.resume-file label {display:flex;align-items:center;position:relative;overflow:hidden;height:32px;font-size:13px}
+.resume-file input {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.resume-file label:focus-within {outline:2px solid var(--green)}
+.item-actions .btn {justify-content:flex-start;gap:10px;height:46px}
+.conflict {flex:1 0 100%;padding:14px;background:var(--mint);font-size:13px;line-height:1.65;border-radius:14px}
+.conflict p {margin:5px 0 10px}
+.conflict .btn {margin:3px 8px 0 0}
+.edit-dialog:has(.conflict) .actions {position:static}
+.pagination {margin:24px auto;display:flex;gap:12px;justify-content:center;align-items:center;font-size:13px;color:var(--sub)}
+.cover .life-badge {max-width:94%;overflow:hidden}
+.thumbnail {display:grid;place-items:center;width:100%;height:100%;min-height:0;min-width:0;background:#e2eee6;color:var(--green);font-size:12px}
+.cover .thumbnail {position:absolute;inset:0}
+.cover .thumbnail .icon {width:38%;height:46%;color:#8fafa0;stroke-width:1.25}
+.cover-edit .thumbnail,.cover-edit .thumbnail img {width:52px;height:40px;border-radius:7px;object-fit:cover}
+.thumbs .thumbnail {border-radius:3px;grid-template-rows:100%;overflow:hidden}
+.thumbs .thumbnail img {min-width:0;min-height:0}
+.reader-error {flex:1;display:grid;justify-items:center;align-content:center;gap:12px;font-size:14px;padding:14px;text-align:center}
+.reader-error p {color:var(--sub)}
+.reader-error a {display:inline-flex;align-items:center}
+.pdf-stage {flex:1;width:100%;min-height:0;overflow:auto;padding:12px;scrollbar-gutter:stable}
+.pdf-stage canvas {display:block;margin:auto;background:white;box-shadow:0 3px 12px #193f291c}
+.pdf-status {text-align:center;color:var(--sub);font-size:14px;padding:24px}
+.pdf-controls {flex:none;width:100%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:5px 14px;background:#f7faf7;border-bottom:1px solid var(--line);font-size:13px}
+.pdf-controls input {width:50px;border:1px solid var(--line);border-radius:7px;padding:5px;text-align:center;background:white}
+.pdf-controls input:focus {outline:2px solid var(--thumb)}
+@media(max-width:420px){
+  .pdf-controls {padding-inline:6px}
+  .pdf-controls .row {gap:3px}
+  .pdf-controls .square {width:29px}
+}
+.cover .life-badge .icon {height:14px;width:14px}
+#shelf[aria-busy=true] {opacity:.7}
+.form-picker {min-width:0;font-weight:600}
+.life-fields .form-picker {font-weight:500;font-size:13px}
+.picker[popover] {inset:auto;font-weight:400;text-align:left}
+.picker button:disabled {opacity:.32;cursor:default}
+.compact-picker .arrow {width:15px;color:#789383}
+.compact-picker [aria-expanded=true] .arrow {transform:rotate(180deg)}
+.brand {justify-content:flex-start}
+.storage-issues {margin:14px 0;padding:12px;border-radius:12px;background:#fff5ec;color:#824328;font-size:13px}
+.storage-issues summary {cursor:pointer;font-weight:600}
+.storage-issues p {margin-top:8px;overflow-wrap:anywhere}
+.file-label,.reader-bar .tabs {min-width:0}
+.file-label .truncate {display:block}
+.attachment-preview {display:grid;place-items:center;flex:none;overflow:hidden;border-radius:7px;color:var(--green);background:var(--mint);width:40px;height:44px}
+.cover-edit .attachment-preview {width:52px;height:40px}
+.attachment-preview img,.file-row .attachment-preview img {display:block;object-fit:cover;width:100%;height:100%;margin:0;min-height:0;min-width:0}
+.attachment-preview,.attachment-preview .thumbnail {grid-template-columns:100%;grid-template-rows:100%}
+.file-row.failed {background:#fff2ee;border-radius:8px}
+.file-row.failed small {color:#b94436}
+.card .life-badge {min-width:0;max-width:calc(100% - 16px)}
+.list .meta .life-badge {max-width:72%;overflow:hidden}
+.grid .card .tags {flex-wrap:nowrap;gap:clamp(3px,2cqw,7px)}
+.grid .tags .tag {min-width:0;white-space:nowrap;padding-inline:clamp(3px,2cqw,8px)}
+.reader-bar .tabs {display:flex;flex-wrap:nowrap;overflow-x:auto}
+.reader-bar .tabs button {white-space:nowrap;flex:none}
+.reader .dialog-top {min-height:0;flex:0 1 auto;overflow:auto}
+.reader .dialog-top p {max-height:5.5em;overflow:auto}
+.reader .reader-bar,.reader #pager {flex-shrink:0}
+.actions .feedback {max-height:8em;overflow:auto}
+.actions .btn:focus-visible,.card:focus-visible,.file-row button:focus-visible {outline:2px solid var(--green);outline-offset:2px}
+@container (max-width:235px) {
+  .grid .tags .tag .icon {display:none}
+  .grid .tags .tag {font-size:11px}
+}
+@container (max-width:178px) {
+  .grid .tags .tag {font-size:10px;padding-inline:3px}
+}
+@media(max-width:560px){
+  .file-row .square {width:32px;height:38px}
+  .file-row .attachment-preview {width:34px;height:38px}
+  .reader .reader-bar {gap:6px;padding-inline:10px}
+  .reader .reader-bar .tabs button {padding-inline:7px;font-size:12px}
+  .reader .reader-bar .square {width:30px}
+  .edit-dialog .actions {padding:12px;gap:6px}
+  .edit-dialog .actions .btn {font-size:13px;padding-inline:10px}
+  .reader #pager {padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .list .tags .tag {white-space:nowrap}
+}
+@media(max-width:370px){
+  .reader .reader-bar .tabs button {padding-inline:5px}
+  .edit-dialog .actions .btn {padding-inline:7px;font-size:12px}
+  .cover-edit .attachment-preview {width:40px;height:34px}
+  .draft-notice {flex-wrap:wrap}
+}
+@media(max-height:490px){
+  .reader .dialog-top p {max-height:1.5em}
+  .reader .dialog-top,.reader .reader-bar,.reader #pager {padding-block:4px}
+  .reader .thumbs {padding-bottom:4px}
+  .reader .thumbs button {height:38px;width:34px}
+  .edit-dialog .actions {position:static}
+}
+@media(max-width:560px){
+  .actions .grow {flex-basis:100%}
+  .cover .life-badge {font-size:10px}
+  .list .meta .life-badge {font-size:10px}
+}

@@ -1,0 +1,26 @@
+{
+  "name": "shiye-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "vue-tsc --noEmit",
+    "build": "npm run typecheck && vite build"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "vue": "3.5.17",
+    "vue-router": "4.5.1",
+    "pinia": "3.0.3",
+    "pdfjs-dist": "5.4.296",
+    "lucide-vue-next": "0.523.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.0.0",
+    "typescript": "5.8.3",
+    "vite": "7.3.1",
+    "vite-plugin-static-copy": "3.1.2",
+    "vue-tsc": "3.0.1"
+  }
+}

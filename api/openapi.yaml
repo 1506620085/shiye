@@ -1,0 +1,702 @@
+openapi: 3.1.0
+info:
+  title: 拾页 API 开发草案
+  version: 0.6.0
+  description: 单人局域网版本。所有写请求还需来自配置允许的浏览器 Origin。当前契约未联调。
+servers:
+  - url: /api/v1
+paths:
+  /backups:
+    get:
+      summary: 备份配置摘要和最近 50 条任务
+      responses:
+        '200':
+          description: 不返回路径、连接地址或凭据
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BackupStatus'}
+    post:
+      summary: 手动提交数据库与原件配套备份
+      parameters: [{$ref: '#/components/parameters/Write'}]
+      responses:
+        '202': {$ref: '#/components/responses/BackupQueued'}
+        '409': {$ref: '#/components/responses/Error'}
+  /backups/batches:
+    get:
+      summary: 按创建时间倒序列出已提交的批次
+      responses:
+        '200':
+          description: 只读取清单及固定状态，完整文件检查使用核对任务
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/BackupBatch'}}
+        '409': {$ref: '#/components/responses/Error'}
+  /backups/{id}/verify:
+    post:
+      summary: 按批次 ID 重新核对归档、应用包和原件副本
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Write'}]
+      responses:
+        '202': {$ref: '#/components/responses/BackupQueued'}
+        '409': {$ref: '#/components/responses/Error'}
+  /backups/jobs/{id}/cancel:
+    post:
+      summary: 按任务 ID 请求取消
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Write'}]
+      responses:
+        '204': {description: 已接受请求，运行中任务在处理边界响应，已提交批次不撤销}
+        '409': {$ref: '#/components/responses/Error'}
+  /backups/rebuild-thumbnails:
+    post:
+      summary: 将已关联照片加入缩略图重建队列
+      parameters: [{$ref: '#/components/parameters/Write'}]
+      responses:
+        '202': {$ref: '#/components/responses/BackupQueued'}
+        '409': {$ref: '#/components/responses/Error'}
+  /settings:
+    get:
+      responses:
+        '200': {description: 返回 zone、today、icons、maxBytes}
+  /health/live:
+    get:
+      responses:
+        '200': {description: 进程存活}
+  /health/ready:
+    get:
+      responses:
+        '200': {description: 数据库可访问，storage 字段表示对象存储状态}
+        '503': {$ref: '#/components/responses/Error'}
+  /storage/status:
+    get:
+      responses:
+        '200': {description: 返回 available 布尔值}
+  /storage/overview:
+    get:
+      description: 读取数据库中的原件统计和最近一次存储清单。包含回收站内仍有引用的文件。
+      responses:
+        '200':
+          description: 统计、清单进度和最多 30 条异常
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  counts:
+                    type: object
+                    properties:
+                      files: {type: integer}
+                      bytes: {type: integer, format: int64}
+                      pending: {type: integer}
+                      issues: {type: integer}
+                      detached: {type: integer}
+                  scan:
+                    type: object
+                    properties:
+                      requestedAt: {type: [string, 'null'], format: date-time}
+                      finishedAt: {type: [string, 'null'], format: date-time}
+                      lastError: {type: boolean}
+                  problems:
+                    type: array
+                    maxItems: 30
+                    items:
+                      type: object
+                      properties:
+                        name: {type: string}
+                        reason: {type: string}
+        '503': {$ref: '#/components/responses/Error'}
+  /storage/scan:
+    post:
+      description: 将原件摘要核对和存储清单列举放入后台队列。只报告未关联的远端对象和分片会话。
+      parameters: [{$ref: '#/components/parameters/Write'}]
+      responses:
+        '202': {description: 已入队或正在执行，进度由 overview 返回}
+        '503': {$ref: '#/components/responses/Error'}
+  /categories:
+    get:
+      responses:
+        '200':
+          description: 各分类及有效物品计数
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Category'}}
+    post:
+      parameters: [{$ref: '#/components/parameters/Write'}]
+      requestBody: {$ref: '#/components/requestBodies/Category'}
+      responses:
+        '201': {$ref: '#/components/responses/Category'}
+        '409': {$ref: '#/components/responses/Error'}
+  /categories/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Write'}]
+    patch:
+      description: 同时提交 name、icon 与 version
+      requestBody: {$ref: '#/components/requestBodies/Category'}
+      responses:
+        '200': {$ref: '#/components/responses/Category'}
+        '409': {$ref: '#/components/responses/Error'}
+    delete:
+      parameters:
+        - {name: version, in: query, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: 删除空分类}
+        '409': {$ref: '#/components/responses/Error'}
+  /items:
+    get:
+      parameters:
+        - {in: query, name: q, schema: {type: string, maxLength: 128}}
+        - {in: query, name: category, schema: {type: string, format: uuid}}
+        - {in: query, name: kind, schema: {enum: [all, pdf, photo, video]}}
+        - {in: query, name: scope, description: trash 仅列出已移入回收站的摘要，默认按移入时间倒序, schema: {enum: [all, fav, recent, trash]}}
+        - {in: query, name: sort, schema: {enum: [added, name, seen]}}
+        - {in: query, name: cursor, description: 沿用上页 nextCursor，变更筛选或排序后省略此项, schema: {type: string, maxLength: 1024}}
+        - {in: query, name: offset, deprecated: true, description: 兼容旧客户端，传 cursor 时仅允许为零, schema: {type: integer, minimum: 0, default: 0}}
+        - {in: query, name: limit, schema: {type: integer, minimum: 1, maximum: 100, default: 24}}
+      responses:
+        '200':
+          description: 物品摘要与筛选后的总数
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: {type: integer}
+                  nextCursor: {type: [string, 'null'], description: 末页为 null}
+                  items: {type: array, items: {$ref: '#/components/schemas/Item'}}
+        '400': {$ref: '#/components/responses/Error'}
+    post:
+      description: 首次提交由前端生成物品 UUID，失败重试沿用原 ID
+      parameters: [{$ref: '#/components/parameters/Write'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Fields'}
+                - type: object
+                  required: [files]
+                  properties:
+                    files:
+                      type: array
+                      minItems: 1
+                      maxItems: 200
+                      uniqueItems: true
+                      items: {type: string, format: uuid}
+      responses:
+        '200': {$ref: '#/components/responses/Detail'}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /items/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      responses:
+        '200': {$ref: '#/components/responses/Detail'}
+        '404': {$ref: '#/components/responses/Error'}
+    patch:
+      description: 省略字段保留原值，可选字段传 null 清空。files 为完整有序 ID 列表，允许保留当前物品原件及追加已上传文件。清空自选封面会恢复首张图片。过期版本返回 STALE_ITEM。
+      parameters: [{$ref: '#/components/parameters/Write'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Editable'}
+                - {$ref: '#/components/schemas/Version'}
+                - type: object
+                  properties:
+                    files:
+                      type: array
+                      items: {type: string, format: uuid}
+                      minItems: 1
+                      maxItems: 200
+                      uniqueItems: true
+              unevaluatedProperties: false
+      responses:
+        '200': {$ref: '#/components/responses/Detail'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+    delete:
+      parameters:
+        - {$ref: '#/components/parameters/Write'}
+        - {name: version, in: query, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: 移入回收站，隐藏详情和文件内容}
+        '409': {$ref: '#/components/responses/Error'}
+  /items/{id}/restore:
+    post:
+      description: 恢复到原分类，保留附件和服役状态
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Write'}]
+      requestBody: {$ref: '#/components/requestBodies/Version'}
+      responses:
+        '200': {$ref: '#/components/responses/Detail'}
+        '409': {$ref: '#/components/responses/Error'}
+  /items/{id}/retire:
+    post:
+      description: 退役日期默认按业务时区取当天
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Write'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Version'}
+                - type: object
+                  properties:
+                    retiredOn: {type: [string, 'null'], format: date}
+                    retireReason: {type: [string, 'null'], maxLength: 64}
+      responses:
+        '200': {$ref: '#/components/responses/Detail'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /items/{id}/reactivate:
+    post:
+      description: 清空退役日期和原因，按购买日到今天计算服役天数
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Write'}]
+      requestBody: {$ref: '#/components/requestBodies/Version'}
+      responses:
+        '200': {$ref: '#/components/responses/Detail'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /items/{id}/favorite:
+    put:
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Write'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [value], properties: {value: {type: boolean}}}
+      responses:
+        '200': {description: 收藏状态已保存}
+  /items/{id}/viewed:
+    put:
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Write'}]
+      responses:
+        '200': {description: 最近查看时间已更新}
+  /uploads:
+    post:
+      parameters: [{$ref: '#/components/parameters/Write'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, name, size]
+              properties:
+                id: {type: string, format: uuid}
+                name: {type: string, maxLength: 255}
+                size: {type: integer, format: int64, minimum: 1, maximum: 2147483648}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        '409': {$ref: '#/components/responses/Error'}
+  /uploads/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      parameters: [{$ref: '#/components/parameters/Write'}]
+      responses:
+        '204': {description: 取消尚未绑定的任务}
+  /uploads/{id}/parts/{number}:
+    put:
+      description: 保存分片的 SHA-256 摘要，重复上传相同分片内容幂等，内容冲突返回 409。
+      parameters:
+        - {$ref: '#/components/parameters/Id'}
+        - {$ref: '#/components/parameters/Write'}
+        - {name: number, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: {}
+      responses:
+        '204': {description: 分片已写入}
+        '409': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+  /uploads/{id}/complete:
+    post:
+      description: 合并后流式读回，比较分片摘要与文件结构，保存整份原件的 SHA-256，再允许绑定。
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Write'}]
+      responses:
+        '200':
+          description: 文件可用于建档
+          content:
+            application/json:
+              schema: {type: object, properties: {assetId: {type: string, format: uuid}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /assets/{id}/thumbnail:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    head:
+      responses:
+        '200': {description: JPEG 类型与长度}
+        '202': {$ref: '#/components/responses/ThumbnailPending'}
+        '404': {description: 图片不可访问或无派生图}
+        '503': {description: 存储不可用}
+    get:
+      description: 仅提供有效物品的照片和自选封面。生成中可延后重试，缺失时使用图标或页码占位。
+      responses:
+        '200':
+          description: 最长边 640 像素的 JPEG
+          content:
+            image/jpeg: {}
+        '202': {$ref: '#/components/responses/ThumbnailPending'}
+        '404': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /assets/{id}/content:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    head:
+      responses:
+        '200': {description: 返回文件类型及长度}
+    get:
+      parameters:
+        - {in: header, name: Range, schema: {type: string}, example: 'bytes=0-1023'}
+        - {in: query, name: download, schema: {type: boolean, default: false}}
+      responses:
+        '200': {description: 完整原件}
+        '206': {description: 单段字节流}
+        '416': {description: 无效范围}
+        '404': {$ref: '#/components/responses/Error'}
+  /migrations/preview:
+    post:
+      description: 只读预演。浏览器读取分卷后仅提交元数据和摘要，服务器不写入数据库或文件。
+      parameters: [{$ref: '#/components/parameters/Write'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ImportManifest'}
+      responses:
+        '200':
+          description: 按原清单顺序返回预演结果
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/ImportPreview'}}
+        '400': {$ref: '#/components/responses/Error'}
+  /migrations:
+    get:
+      responses:
+        '200': {description: 批次号、来源、时间及处理数量，按创建时间倒序}
+    post:
+      parameters: [{$ref: '#/components/parameters/Write'}]
+      description: 固化已确认的范围，按行分配上传 UUID。同批次同清单重试返回原计划。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [manifest, choices]
+              properties:
+                manifest: {$ref: '#/components/schemas/ImportManifest'}
+                choices:
+                  type: array
+                  items:
+                    type: object
+                    required: [action, status]
+                    properties:
+                      action: {enum: [skip, create, merge]}
+                      status: {type: string}
+                      target: {type: [string, 'null'], format: uuid}
+                      version: {type: [integer, 'null']}
+      responses:
+        '200': {$ref: '#/components/responses/ImportReport'}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /migrations/{id}:
+    get:
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {$ref: '#/components/responses/ImportReport'}
+        '404': {$ref: '#/components/responses/Error'}
+  /migrations/{id}/rows/{seq}:
+    post:
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Seq'}, {$ref: '#/components/parameters/Write'}]
+      description: 原件先按 plan.uploads 调用常规上传接口，自选封面排在最后。逐项提交，完成项重试返回已保存的结果。
+      responses:
+        '200': {$ref: '#/components/responses/ImportLine'}
+        '409': {$ref: '#/components/responses/Error'}
+  /migrations/{id}/rows/{seq}/failure:
+    post:
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Seq'}, {$ref: '#/components/parameters/Write'}]
+      description: 记录可重试的上传或提交失败，不覆盖已成功的行。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [message], properties: {message: {type: string, maxLength: 500}}}
+      responses:
+        '200': {$ref: '#/components/responses/ImportLine'}
+  /migrations/{id}/differences:
+    get:
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: 已提交行的来源与目标物品、分类、原件数量、字节和差异明细，按来源行统计}
+  /migrations/{id}/rollback:
+    post:
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/Write'}]
+      description: 软删除本批未变更且未被其他来源合并的新增物品，保留合并活动，取消未完成行。
+      responses:
+        '200': {$ref: '#/components/responses/ImportReport'}
+components:
+  parameters:
+    Seq: {name: seq, in: path, required: true, schema: {type: integer, minimum: 0}}
+    Id: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    Write: {name: X-Shiye-Write, in: header, required: true, schema: {type: string, enum: ['1']}}
+  requestBodies:
+    Version:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Version'}
+    Category:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, icon]
+            properties:
+              name: {type: string, maxLength: 32}
+              icon: {type: string}
+              version: {type: integer, description: 编辑时必填}
+  schemas:
+    BackupStatus:
+      type: object
+      required: [enabled, schedule, time, zone, prune, days, weeks, includesJar, jobs]
+      properties:
+        enabled: {type: boolean}
+        schedule: {type: boolean}
+        time: {type: string, example: '02:00'}
+        zone: {type: string, example: Asia/Shanghai}
+        prune: {type: boolean}
+        days: {type: integer}
+        weeks: {type: integer}
+        includesJar: {type: boolean}
+        jobs: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/BackupJob'}}
+    BackupJob:
+      type: object
+      required: [id, operation, state, phase, processed, total, copiedBytes, cancelRequested, requestedAt]
+      properties:
+        id: {type: string, format: uuid}
+        operation: {type: string, enum: [backup, verify, rebuild]}
+        batchId: {type: [string, 'null'], format: uuid}
+        state: {type: string, enum: [queued, running, success, failed, cancelled]}
+        phase: {type: string}
+        processed: {type: integer}
+        total: {type: integer}
+        copiedBytes: {type: integer, format: int64}
+        errorCode: {type: [string, 'null']}
+        cancelRequested: {type: boolean}
+        requestedAt: {type: string, format: date-time}
+        startedAt: {type: [string, 'null'], format: date-time}
+        finishedAt: {type: [string, 'null'], format: date-time}
+        scheduledFor: {type: [string, 'null'], format: date}
+    BackupBatch:
+      type: object
+      required: [id, created, schema, version, jar, pinned, files, bytes, copiedBytes]
+      properties:
+        id: {type: string, format: uuid}
+        created: {type: integer, format: int64, description: Unix 毫秒时间戳}
+        schema: {type: string, description: Flyway 版本}
+        version: {type: string, description: 应用版本}
+        jar: {type: boolean}
+        pinned: {type: boolean}
+        files: {type: integer}
+        bytes: {type: integer, format: int64, description: 原件逻辑总字节数}
+        copiedBytes: {type: integer, format: int64, description: 新增原件与应用包字节数，不含数据库归档}
+    ImportPart:
+      type: object
+      required: [name, kind, size, digest]
+      properties:
+        name: {type: string}
+        kind: {enum: [pdf, photo, video]}
+        size: {type: integer, format: int64}
+        digest: {type: string, description: SHA-256 小写十六进制}
+    ImportManifest:
+      type: object
+      required: [id, sourceId, source, skipped, rows]
+      properties:
+        id: {type: string, format: uuid}
+        sourceId: {type: string, format: uuid}
+        source: {type: string, maxLength: 60}
+        skipped: {type: integer, minimum: 0}
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 10000
+          items:
+            type: object
+            required: [key, categoryOnly, sample, name, category, icon, files, errors, notes, favorite, seen, added]
+            properties:
+              key: {type: string, maxLength: 80}
+              categoryOnly: {type: boolean}
+              sample: {type: boolean}
+              name: {type: string}
+              brand: {type: string}
+              model: {type: string}
+              category: {type: string}
+              icon: {type: string}
+              priceFen: {type: [integer, 'null']}
+              purchasedOn: {type: [string, 'null'], format: date}
+              warrantyUntil: {type: [string, 'null'], format: date}
+              retiredOn: {type: [string, 'null'], format: date}
+              retireReason: {type: [string, 'null']}
+              favorite: {type: boolean}
+              added: {type: integer, format: int64, description: Unix 毫秒或 0}
+              seen: {type: integer, format: int64, description: Unix 毫秒或 0}
+              files: {type: array, items: {$ref: '#/components/schemas/ImportPart'}}
+              cover: {oneOf: [{$ref: '#/components/schemas/ImportPart'}, {type: 'null'}]}
+              errors: {type: array, items: {type: string}}
+              notes: {type: array, items: {type: string}}
+    ImportPreview:
+      type: object
+      properties:
+        seq: {type: integer}
+        status: {enum: [new, review, match, conflict, changed, duplicate, missing, invalid]}
+        message: {type: string}
+        target: {type: [string, 'null'], format: uuid}
+        version: {type: [integer, 'null']}
+    ImportLine:
+      type: object
+      properties:
+        seq: {type: integer}
+        state: {enum: [pending, failed, skipped, created, merged, category, reverted, protected, cancelled]}
+        itemId: {type: [string, 'null'], format: uuid}
+        message: {type: string}
+        plan:
+          type: object
+          properties:
+            entry: {type: object}
+            choice: {type: object}
+            uploads: {type: array, items: {type: string, format: uuid}}
+            note: {type: string}
+    Category:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        icon: {type: string}
+        count: {type: integer}
+        version: {type: integer}
+    Version:
+      type: object
+      required: [version]
+      properties:
+        version: {type: integer, minimum: 1}
+    Fields:
+      allOf:
+        - {$ref: '#/components/schemas/Editable'}
+        - type: object
+          required: [id, categoryId, name, brand, model]
+          properties:
+            id: {type: string, format: uuid}
+    Editable:
+      type: object
+      properties:
+        categoryId: {type: string, format: uuid}
+        name: {type: string, maxLength: 64}
+        brand: {type: string, maxLength: 48, default: ''}
+        model: {type: string, maxLength: 64, default: ''}
+        priceFen: {type: [integer, 'null'], minimum: 0}
+        purchasedOn: {type: [string, 'null'], format: date}
+        warrantyUntil: {type: [string, 'null'], format: date}
+        retiredOn: {type: [string, 'null'], format: date}
+        retireReason: {type: [string, 'null']}
+        coverAssetId: {type: [string, 'null'], format: uuid}
+    Item:
+      allOf:
+        - {$ref: '#/components/schemas/Fields'}
+        - type: object
+          properties:
+            version: {type: integer}
+            favorite: {type: boolean}
+            customCover: {type: boolean, description: 为 false 时 coverAssetId 可能是首张图片}
+            deletedAt: {type: [string, 'null'], format: date-time}
+            createdAt: {type: string, format: date-time}
+            lastViewedAt: {type: [string, 'null'], format: date-time}
+            pdf: {type: integer}
+            photo: {type: integer}
+            video: {type: integer}
+  responses:
+    BackupQueued:
+      description: 已入队，返回任务编号
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [id]
+            properties:
+              id: {type: string, format: uuid}
+    ImportLine:
+      description: 单项结果
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ImportLine'}
+    ImportReport:
+      description: 批次、逐项结果与本批创建的分类记录
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              batch: {type: object}
+              rows: {type: array, items: {$ref: '#/components/schemas/ImportLine'}}
+              categories: {type: array, items: {type: object}}
+    ThumbnailPending:
+      description: 图片正在排队或等待重试
+      headers:
+        Retry-After:
+          schema: {type: integer, minimum: 1, example: 3}
+    Error:
+      description: 结构化错误响应
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              code: {type: string}
+              message: {type: string}
+              requestId: {type: string}
+    Category:
+      description: 分类详情
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Category'}
+    Progress:
+      description: 任务状态和已上传的分片编号
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              state: {type: string}
+              partSize: {type: integer}
+              parts: {type: array, items: {type: integer}}
+              checksums:
+                type: object
+                description: 键为分片编号，值为 SHA-256 十六进制摘要，旧任务可能没有摘要
+                additionalProperties: {type: [string, 'null'], pattern: '^[0-9a-f]{64}$'}
+    Detail:
+      description: 物品与有序附件
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              item: {$ref: '#/components/schemas/Item'}
+              files:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: {type: string, format: uuid}
+                    name: {type: string}
+                    size: {type: integer, format: int64}
+                    kind: {enum: [pdf, photo, video]}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f9f6">
+  <title>拾页 · 说明书库</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="controls.css">
+  <link rel="icon" href="assets/logo.svg">
+  <script defer src="assets/icons.js"></script>
+  <script defer src="library.js"></script>
+  <script defer src="controls.js"></script>
+  <script defer src="assets/sha256/src/sha256.js"></script>
+  <script defer src="prototype-export.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="mobile-top">
+    <button data-act="nav" aria-label="展开侧栏" data-icon="Menu"></button>
+    <a class="brand" href="./index.html"><img src="assets/logo.svg" alt="">拾页</a>
+    <button data-act="new" class="primary" aria-label="添加说明书" data-icon="Plus"></button>
+  </div>
+  <div id="veil" data-act="nav"></div>
+  <aside>
+    <a class="brand" href="./index.html"><img src="assets/logo.svg" alt="">拾页<span>说明书库</span></a>
+    <button class="primary add" data-act="new"><i data-icon="Plus"></i>添加说明书</button>
+    <nav aria-label="资料导航" id="nav"></nav>
+    <div class="cat-head">物品分类<button data-icon="Plus" title="管理分类" aria-label="管理分类" data-act="categories"></button></div>
+    <nav aria-label="分类" id="categories"></nav>
+    <footer>
+      <button data-act="storage" class="storage"><i data-icon="HardDrive"></i><span>RustFS 存储<small id="status">本地演示模式</small></span><i data-icon="Settings"></i></button>
+    </footer>
+  </aside>
+  <main>
+    <section class="hero">
+      <div class="hero-art"></div>
+      <h1>我的说明书库<svg viewBox="0 0 42 38" aria-hidden="true"><path d="M5 21Q-1 12 6 4Q13 6 14 18Z" fill="#f4b643"/><path d="M17 22Q21 3 37 5Q36 22 17 22" fill="#72b076"/><path d="M19 27Q31 22 37 31Q27 37 19 27" fill="#9bc779"/></svg></h1>
+      <p>收好每一份说明，<span>让生活更简单。</span></p>
+      <label class="search"><i data-icon="Search"></i>
+        <input type="search" id="search" autocomplete="off" placeholder="搜索说明书、品牌或型号…" aria-label="搜索说明书、品牌或型号">
+        <kbd>/</kbd><button data-act="clear" aria-label="清空搜索" data-icon="X" hidden></button>
+      </label>
+    </section>
+    <div class="tools">
+      <h2><span id="section-title">全部说明书</span><small id="count"></small></h2>
+      <div class="controls">
+        <button class="select" data-act="formats"><i data-icon="ListFilter"></i><span>全部格式</span><i data-icon="ChevronDown"></i></button>
+        <button class="select" data-act="sort"><i data-icon="ArrowDownUp"></i><span>最近添加</span><i data-icon="ChevronDown"></i></button>
+        <div class="switch">
+          <button title="卡片视图" aria-label="卡片视图" data-act="grid" data-icon="LayoutGrid"></button>
+          <button title="列表视图" aria-label="列表视图" data-act="list" data-icon="List"></button>
+        </div>
+      </div>
+    </div>
+    <section id="shelf" aria-label="说明书"></section>
+  </main>
+  <div id="popup" hidden></div>
+  <dialog id="modal" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>

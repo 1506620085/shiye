@@ -1,0 +1,65 @@
+/* 页面、表单与阅读器共用滚动条 */
+:root {--thumb:#b6cfc0; --thumb-hover:#76a88e}
+*::-webkit-scrollbar {width:10px;height:10px}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner {background:transparent}
+dialog::-webkit-scrollbar-track:vertical {margin-block:18px}
+.picker::-webkit-scrollbar-track:vertical,#popup::-webkit-scrollbar-track:vertical {margin-block:10px}
+*::-webkit-scrollbar-thumb {background:var(--thumb);border:2px solid transparent;border-radius:99px;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover {background-color:var(--thumb-hover)}
+*::-webkit-scrollbar-thumb:active {background-color:var(--green)}
+@supports not selector(::-webkit-scrollbar) {
+  * {scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}
+}
+dialog,aside,.picker,#popup {overscroll-behavior:contain}
+dialog {scroll-padding-block:16px 90px}
+dialog .actions {z-index:1}
+.field,.select {transition:box-shadow .16s,border-color .16s,background-color .16s}
+.field:hover,.select:hover {border-color:#a3c8b1}
+.pick-source.field {position:absolute;width:1px;height:1px;opacity:0;padding:0;margin:0;pointer-events:none;clip-path:inset(50%)}
+.pick-trigger.field {display:flex;gap:8px;text-align:left;justify-content:flex-start}
+.pick-trigger .icon {width:17px;height:17px;color:var(--green)}
+.pick-trigger .arrow {width:15px;margin-left:auto;color:#789383;transition:transform .15s}
+.pick-trigger.blank span {color:#85968b}
+.pick-trigger[aria-expanded=true],.select[aria-expanded=true],.pick-trigger:focus-visible {border-color:#65a886;box-shadow:0 0 0 3px #33825d19;background:#fbfffc;color:var(--deep)}
+.pick-trigger[aria-expanded=true] .arrow,.select[aria-expanded=true] i:last-child {transform:rotate(180deg);color:var(--green)}
+.pick-trigger:focus:not(:focus-visible) {outline:none}
+.pick-trigger.bad {border-color:#dd987c}
+.picker,#popup {position:fixed;z-index:20;margin:0;padding:6px;border:1px solid #d9e8de;background:white;color:var(--ink);border-radius:14px;box-shadow:0 9px 32px #183f2f21,0 2px 5px #22453509;overflow:auto;font-size:14px;line-height:1.4}
+#popup {max-height:calc(100dvh - 20px)}
+.picker .icon {width:17px;height:17px}
+.picker button:hover,#popup button:hover {background:#f1f7f2;color:var(--green)}
+.picker button:focus-visible {outline:2px solid #8dc2a4;outline-offset:-2px}
+.choices button,#popup button {display:flex;width:100%;align-items:center;justify-content:flex-start;text-align:left;padding:10px 11px;gap:10px;min-height:40px}
+.choices button+button,#popup button+button {margin-top:2px}
+.choices .icon,#popup button:not(.danger) .icon {color:#648673}
+.choices .chosen,#popup button.active {font-weight:600;color:var(--green);background:var(--mint)}
+.choices .chosen .icon,.choices .tick {color:var(--green)}
+.choices .tick {margin-left:auto}
+#popup button.danger:hover {background:#fff2ee;color:#bb4437}
+.calendar {width:min(318px,calc(100vw - 20px));padding:12px 14px 8px}
+.cal-head,.cal-head>div,.cal-foot {display:flex;align-items:center;justify-content:space-between}
+.cal-head {margin-bottom:10px}
+.cal-head button,.cal-foot button {height:32px;padding:0 8px;gap:3px}
+.cal-head button {font-weight:600;color:var(--deep)}
+.cal-head>div .icon {width:14px;color:#6c957e}
+.cal-head .prev,.cal-head .next {background:#f3f8f4;padding:0;width:32px}
+.week,.cal-grid {display:grid;grid-template-columns:repeat(7,1fr);place-items:center;gap:3px 0}
+.week {font-size:12px;color:#72867a;background:#f3f8f4;border-radius:8px;padding-block:6px;margin-bottom:7px}
+.week span:nth-last-child(-n+2) {color:var(--green)}
+.cal-grid {font-variant-numeric:tabular-nums}
+.days button {width:min(34px,100%);height:33px;border-radius:10px}
+.periods {grid-template-columns:repeat(3,1fr);gap:6px}
+.periods button {height:42px;width:100%}
+.calendar [aria-current] {box-shadow:inset 0 0 0 1px #90c2a2;color:var(--green);font-weight:600}
+.calendar button.chosen,.calendar button.chosen:hover {color:white;background:var(--green);box-shadow:none;font-weight:600}
+.cal-foot {margin-top:10px;border-top:1px solid var(--line);padding-top:7px;font-size:13px;color:var(--sub)}
+.cal-foot .today {color:var(--green);font-weight:600;background:var(--mint);padding:0 13px}
+@media(max-width:560px){
+  .pick-trigger.field {gap:5px;padding:0 7px;font-size:13px}
+  .pick-trigger .icon {width:15px}
+  .pick-trigger .arrow {width:12px}
+  .life-fields .pick-trigger.field {font-size:12px}
+  .choices button {min-height:44px}
+}
+@media(max-width:385px){.life-fields .pick-trigger .arrow {display:none}}
+@media(max-height:500px){.days button {height:26px}.cal-head,.week{margin-bottom:4px}.cal-foot{margin-top:4px}}

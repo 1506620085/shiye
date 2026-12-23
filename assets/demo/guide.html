@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>拾页使用指南</title>
+<style>
+@page{size:660px 860px;margin:0}
+*{box-sizing:border-box}
+body{margin:0;color:#233c33;font:20px/1.75 "Microsoft YaHei",sans-serif}
+article{position:relative;padding:48px 52px;width:660px;height:860px;break-after:page}
+header,footer{display:flex;align-items:center;gap:10px;color:#29785a;font-size:17px;font-weight:bold}
+b{margin-left:auto;font-size:16px;color:#688978}
+h1{font-size:40px;line-height:1.4;margin:42px 0 25px}
+h2{font-size:22px;color:#236148;margin:28px 0 3px}
+p{margin:0;color:#516459}
+footer{position:absolute;bottom:36px;left:52px;right:52px;padding-top:14px;border-top:1px solid #d8e8dd;font-size:15px;color:#7b9186;font-weight:400}
+.hero{width:100%;border-radius:16px}
+</style>
+<body>
+<script>
+const topics=[
+ ['快速找到说明书','从设备名称开始','在首页输入「咖啡机」或型号的一部分，卡片会随着输入更新。也可以先选「厨房电器」缩小范围。','让常用的资料更好找','点击封面右上角的星星。下次打开「我的收藏」，就能直接看到这台设备。'],
+ ['把多页照片整理成册','按页选择照片','点击「添加说明书」，填写物品名称和分类。一次选中多张照片，或分批添加。','检查页码再保存','用文件旁的箭头调整顺序。保存后打开「图片」，可以用左右方向键或缩略图逐页查看。'],
+ ['在同一台设备下查看资料','从卡片直接打开','点击 PDF、图片或视频标签即可阅读。在预览窗口上方切换格式，无需重新搜索。','给已有设备补充资料','打开卡片右上方的更多菜单，选择「编辑说明书」，补充新的文件。原型中的数据保存在当前浏览器。']
+];
+document.body.innerHTML=topics.map(([title,h1,p1,h2,p2],i)=>`<article>
+<header><img width="32" src="../logo.svg"> 拾页 · 使用指南 <b>0${i+1} / 03</b></header>
+<h1>${title}</h1><img class="hero" src="../home.webp">
+<h2>01　${h1}</h2><p>${p1}</p>
+<h2>02　${h2}</h2><p>${p2}</p>
+<footer>演示资料　·　仅展示说明书库的使用方法</footer></article>`).join('')
+</script>
+</body></html>

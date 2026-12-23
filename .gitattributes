@@ -1,0 +1,4 @@
+server/mvnw text eol=lf
+server/mvnw.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.sh text eol=lf

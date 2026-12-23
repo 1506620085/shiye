@@ -1,0 +1,14 @@
+# 本地配置和构建产物
+.env
+.env.*
+!.env.example
+**/node_modules/
+web/dist/
+server/target/
+.idea/
+*.iml
+*.log
+.DS_Store
+server/src/main/resources/application-local.yml
+deploy/data/
+deploy/backups/
