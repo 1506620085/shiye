@@ -1,3 +1,6 @@
+import {sha256} from '@noble/hashes/sha256'
+import {bytesToHex} from '@noble/hashes/utils'
+
 export type Kind = 'pdf' | 'photo' | 'video'
 export const labels: Record<Kind,string> = { pdf:'PDF', photo:'图片', video:'视频' }
 export const kinds = Object.keys(labels) as Kind[]
@@ -74,8 +77,6 @@ export async function matchParts(entry:Upload,file:File,signal:AbortSignal){
   await reconnect(entry)
   if(entry.assetId||!entry.started)return
   const job=await api<Progress>('/uploads/'+entry.id,'GET',undefined,signal)
-  const {sha256}=await import('@noble/hashes/sha256')
-  const {bytesToHex}=await import('@noble/hashes/utils')
   for(const n of job.parts){
     signal.throwIfAborted()
     const data=await file.slice((n-1)*job.partSize,n*job.partSize).arrayBuffer()
