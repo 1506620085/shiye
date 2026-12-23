@@ -27,7 +27,8 @@ export class ApiError extends Error {
   constructor(public status:number, text:string,public code?:string){ super(text) }
 }
 
-export async function api<T>(path:string, method='GET', data?:unknown, signal?:AbortSignal):Promise<T> {
+export function api<T=void>(path:string, method?:string, data?:unknown, signal?:AbortSignal):Promise<T>
+export async function api(path:string, method='GET', data?:unknown, signal?:AbortSignal):Promise<unknown> {
   const headers = new Headers()
   if(method!=='GET')headers.set('X-Shiye-Write','1')
   const binary = data instanceof Blob
