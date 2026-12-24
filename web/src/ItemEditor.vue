@@ -111,6 +111,25 @@ function finish(){
   finished=true
   forgetDraft(draftKey)
 }
+function fields(){
+  const amount=String(price.value).trim()
+  const [yuan,cents='']=amount.split('.')
+  const priceFen=!amount?null:/^\d{1,10}(\.\d{1,2})?$/.test(amount)
+    ?Number(yuan)*100+Number(cents.padEnd(2,'0')):undefined
+  return {
+    name:name.value.trim(),categoryId:category.value,brand:brand.value.trim(),model:model.value.trim(),
+    priceFen,purchasedOn:bought.value||null,warrantyUntil:warranty.value||null,
+    retiredOn:ended.value?retired.value:null,retireReason:ended.value?reason.value||null:null,
+    files:files.value.map(f=>f.assetId),coverAssetId:cover.value?cover.value.assetId:null
+  }
+}
+function matchesSubmission(latest:Detail){
+  const {files:ids,coverAssetId,...values}=fields()
+  const item=latest.item
+  return (Object.keys(values) as (keyof typeof values)[]).every(key=>values[key]===item[key])
+    &&coverAssetId===(item.customCover?item.coverAssetId:null)
+    &&ids.length===latest.files.length&&ids.every((id,i)=>id===latest.files[i].id)
+}
 async function synchronize(){
   syncing.value=true
   busy.value=true
@@ -126,6 +145,12 @@ async function synchronize(){
         if(original.value||!(e instanceof ApiError&&e.status===404))throw e
       }
       if(latest){
+        // 提交响应可能在落库后丢失。仅当当前草稿与已保存内容完全相同时结束编辑。
+        if(submitted.value&&latest.item.version>(original.value?.item.version??0)&&matchesSubmission(latest)){
+          finish()
+          emit('saved')
+          return
+        }
         const attached=new Set(latest.files.map(f=>f.id))
         if(latest.item.customCover&&latest.item.coverAssetId)attached.add(latest.item.coverAssetId)
         for(const entry of local.value){
@@ -261,7 +286,7 @@ async function save(){
   if(busy.value||newer.value||syncError.value)return
   if(submitted.value){
     await synchronize()
-    if(syncError.value||newer.value)return
+    if(finished||syncError.value||newer.value)return
   }
   if(missing.value.length){error.value='请重新选择待续传的原文件，或从草稿中移除';return}
   error.value=''
@@ -273,10 +298,7 @@ async function save(){
   if(ended.value&&(!retired.value||retired.value<bought.value||retired.value>today.value)){
     error.value='请选择购买日至今天之间的退役日期';return
   }
-  const amount=String(price.value).trim()
-  if(amount&&!/^\d{1,10}(\.\d{1,2})?$/.test(amount)){error.value='价格最多保留两位小数';return}
-  const [yuan,cents='']=amount.split('.')
-  const priceFen=amount?Number(yuan)*100+Number(cents.padEnd(2,'0')):null
+  if(fields().priceFen===undefined){error.value='价格最多保留两位小数';return}
   controller=new AbortController()
   busy.value=true
   failedId.value=''
@@ -295,10 +317,7 @@ async function save(){
     persist()
     await api(target?'/items/'+draftId:'/items',target?'PATCH':'POST',{
       ...(target?{version:target.version}:{id:draftId}),
-      name:name.value.trim(),categoryId:category.value,brand:brand.value.trim(),model:model.value.trim(),
-      priceFen,purchasedOn:bought.value||null,warrantyUntil:warranty.value||null,
-      retiredOn:ended.value?retired.value:null,retireReason:ended.value?reason.value||null:null,
-      files:files.value.map(f=>f.assetId),coverAssetId:cover.value?.assetId??null
+      ...fields()
     })
     finish()
     emit('saved')

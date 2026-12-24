@@ -2,7 +2,7 @@
 
 [正式版开发计划](docs/开发计划.md) · [阶段记录](docs/阶段记录.md) · [正式版工程说明](docs/正式版工程说明.md) · [接口草案](api/openapi.yaml)
 
-正式版面向单人、多设备使用，采用 [Vue 3 前端](web/)和 [Spring Boot 后端](server/)。PostgreSQL 保存业务数据，RustFS 存储文件。[第六批开发](docs/阶段记录.md#batch06)已补齐配套备份、隔离恢复和版本回退编码。[S2、S3 隔离验收](docs/evidence/S2-S3/验证报告.md)已通过，S4～S6 尚未整体验收。详见[本机连接配置](docs/正式版工程说明.md#local)、[工程入口](docs/正式版工程说明.md#scripts)、[阅读与续传说明](docs/正式版工程说明.md#reading)、[原型迁移](docs/原型数据迁移.md)和[备份与恢复](docs/备份与恢复.md)。
+正式版面向单人、多设备使用，采用 [Vue 3 前端](web/)和 [Spring Boot 后端](server/)。PostgreSQL 保存业务数据，RustFS 存储文件。[第六批开发](docs/阶段记录.md#batch06)已补齐配套备份、隔离恢复和版本回退编码。[S2、S3](docs/evidence/S2-S3/验证报告.md)和 [S4](docs/evidence/S4/验证报告.md) 已通过隔离验收，S5、S6 尚未整体验收。详见[本机连接配置](docs/正式版工程说明.md#local)、[工程入口](docs/正式版工程说明.md#scripts)、[阅读与续传说明](docs/正式版工程说明.md#reading)、[原型迁移](docs/原型数据迁移.md)和[备份与恢复](docs/备份与恢复.md)。
 
 原型的「存储信息 → 准备导出」与正式版的「RustFS 存储 → 迁移原型资料」构成手动迁移入口。请参阅[原型数据迁移说明](docs/原型数据迁移.md)，保留原浏览器和原件。现有历史原型 ZIP 不含新增的导出功能。
 
