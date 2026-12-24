@@ -17,7 +17,9 @@ const newer=ref<Detail>()
 const store=useLibrary()
 const today=computed(()=>store.settings!.today)
 const files=ref<Upload[]>([]),cover=ref<Upload>(),busy=ref(false),error=ref('')
-const current=ref(''),ended=ref(false),retired=ref(today.value),reason=ref('')
+const current=ref(''),ended=ref(false),selectedRetirement=ref(''),reason=ref('')
+// 未选日期时跟随业务日，手动选择的日期和历史退役记录保持不变。
+const retired=computed({get:()=>selectedRetirement.value||today.value,set:(value:string)=>selectedRetirement.value=value})
 const life=computed({get:()=>ended.value?'ended':'active',set:(v:string)=>{ended.value=v==='ended'}})
 const states=[{id:'active',name:'在役'},{id:'ended',name:'已退役'}]
 const bought=ref(''),price=ref(''),warranty=ref('')
@@ -69,7 +71,7 @@ function load(detail:Detail){
   bought.value=item.purchasedOn??''
   warranty.value=item.warrantyUntil??''
   ended.value=!!item.retiredOn
-  retired.value=item.retiredOn??today.value
+  retired.value=item.retiredOn??''
   reason.value=item.retireReason??''
   files.value=detail.files.map(f=>stored(f.id,f.name))
   cover.value=item.customCover&&item.coverAssetId?stored(item.coverAssetId,'当前自选封面'):undefined
@@ -96,7 +98,7 @@ function metadata(f:Upload):Upload{
 function snapshot():Draft{
   return {key:draftKey,id:draftId,initial:original.value,updated:Date.now(),submitted:submitted.value,
     name:name.value,brand:brand.value,model:model.value,category:category.value,price:price.value,
-    bought:bought.value,warranty:warranty.value,ended:ended.value,retired:retired.value,reason:reason.value,
+    bought:bought.value,warranty:warranty.value,ended:ended.value,retired:selectedRetirement.value,reason:reason.value,
     files:files.value.map(metadata),cover:cover.value?metadata(cover.value):undefined}
 }
 function persist(){
@@ -208,7 +210,7 @@ function rebase(latest:Detail,keep:boolean){
     files:files.value.map(f=>f.id).join()!==base.files.map(f=>f.id).join()
   }
   const draft={name:name.value,brand:brand.value,model:model.value,category:category.value,
-    bought:bought.value,warranty:warranty.value,price:price.value,ended:ended.value,retired:retired.value,
+    bought:bought.value,warranty:warranty.value,price:price.value,ended:ended.value,retired:selectedRetirement.value,
     reason:reason.value,files:files.value,cover:cover.value}
   if(!keep){
     if(!confirm('放弃本次编辑并加载最新版本？'))return

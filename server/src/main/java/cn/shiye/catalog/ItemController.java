@@ -7,6 +7,12 @@ import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Isolation;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
 import java.time.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -29,10 +35,20 @@ public class ItemController {
         this.validator = validator;
     }
 
+    // 禁止将小数分静默截断为整数。新建与编辑都经由 Draft 解析。
+    public static final class PriceFen extends ValueDeserializer<Long> {
+        @Override public Long deserialize(JsonParser parser, DeserializationContext context) {
+            if (!parser.hasToken(JsonToken.VALUE_NUMBER_INT))
+                return context.reportInputMismatch(Long.class, "金额必须为整数分");
+            return parser.getLongValue();
+        }
+    }
+
     public record Draft(@NotNull UUID id, @NotNull UUID categoryId,
                         @NotBlank @Size(max=64) String name,
                         @NotNull @Size(max=48) String brand, @NotNull @Size(max=64) String model,
-                        @PositiveOrZero Long priceFen, LocalDate purchasedOn, LocalDate warrantyUntil,
+                        @JsonDeserialize(using=PriceFen.class) @PositiveOrZero @Max(999999999999L) Long priceFen,
+                        LocalDate purchasedOn, LocalDate warrantyUntil,
                         LocalDate retiredOn, @Size(max=64) String retireReason,
                         UUID coverAssetId, @NotEmpty @Size(max=200) List<@NotNull UUID> files) {}
 
@@ -165,11 +181,15 @@ public class ItemController {
         return new Detail(item,files);
     }
 
-    private void validateDraft(Draft draft) {
+    void validateDraft(Draft draft) {
         var ids = new ArrayList<>(draft.files);
         if (draft.coverAssetId!=null) ids.add(draft.coverAssetId);
         if (new HashSet<>(ids).size()!=ids.size()) throw Problem.invalid("文件标识重复");
         LocalDate today = LocalDate.now(clock);
+        for (LocalDate date : new LocalDate[]{draft.purchasedOn,draft.retiredOn,draft.warrantyUntil}) {
+            if (date!=null && (date.getYear()<1 || date.getYear()>9999))
+                throw Problem.invalid("年份必须在 0001 至 9999 之间");
+        }
         if (draft.purchasedOn!=null && draft.purchasedOn.isAfter(today)
                 || draft.retiredOn!=null && draft.retiredOn.isAfter(today)
                 || draft.purchasedOn!=null && draft.retiredOn!=null && draft.retiredOn.isBefore(draft.purchasedOn)
@@ -284,12 +304,10 @@ public class ItemController {
             values.put(entry.getKey(),entry.getValue());
         }
         if (values.get("retiredOn")==null) values.put("retireReason",null);
-        if (values.get("priceFen")!=null && !values.get("priceFen").toString().matches("[0-9]{1,12}"))
-            throw Problem.invalid("金额必须为非负整数分");
         Draft next;
         try {
             next=mapper.convertValue(values,Draft.class);
-        } catch (IllegalArgumentException invalid) {
+        } catch (IllegalArgumentException | JacksonException invalid) {
             throw Problem.invalid("请检查日期、金额和附件编号");
         }
         if (!validator.validate(next).isEmpty()) throw Problem.invalid("请检查名称、分类和附件列表");

@@ -7,6 +7,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -33,6 +34,8 @@ public class ApiErrors {
         Problem p;
         if (ex instanceof Problem problem) {
             p = problem;
+        } else if (ex instanceof HttpMessageNotReadableException) {
+            p = Problem.invalid("请检查请求内容、日期和金额格式");
         } else if (ex instanceof DataIntegrityViolationException) {
             p = Problem.conflict("名称重复或资料仍被引用，请刷新后再试");
         } else if (ex instanceof DataAccessException || ex instanceof CannotCreateTransactionException) {

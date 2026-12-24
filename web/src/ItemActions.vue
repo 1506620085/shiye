@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {ref} from 'vue'
+import {computed,ref} from 'vue'
 import {Pencil,Archive,RotateCcw,Trash2} from 'lucide-vue-next'
 import {api,ApiError,message,reasons,type Item,type Detail} from './api'
 import Modal from './Modal.vue'
@@ -11,7 +11,8 @@ const emit=defineEmits<{close:[];edit:[detail:Detail];changed:[notice:string]}>(
 const titles={menu:'管理说明书',restore:'还原说明书',remove:'移入回收站',retire:'设置退役',reactivate:'恢复在役'}
 const notices={restore:'已还原到原分类',remove:'已移入回收站',retire:'已设置退役',reactivate:'已恢复在役'}
 const mode=ref<keyof typeof titles>(props.item.deletedAt?'restore':'menu')
-const date=ref(props.today),reason=ref(''),error=ref(''),busy=ref(false),stale=ref(false)
+const selectedDate=ref(''),reason=ref(''),error=ref(''),busy=ref(false),stale=ref(false)
+const date=computed({get:()=>selectedDate.value||props.today,set:(value:string)=>selectedDate.value=value})
 const url='/items/'+props.item.id
 function close(){
   if(busy.value)return

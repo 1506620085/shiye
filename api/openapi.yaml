@@ -603,7 +603,7 @@ components:
         name: {type: string, maxLength: 64}
         brand: {type: string, maxLength: 48, default: ''}
         model: {type: string, maxLength: 64, default: ''}
-        priceFen: {type: [integer, 'null'], minimum: 0}
+        priceFen: {type: [integer, 'null'], minimum: 0, maximum: 999999999999}
         purchasedOn: {type: [string, 'null'], format: date}
         warrantyUntil: {type: [string, 'null'], format: date}
         retiredOn: {type: [string, 'null'], format: date}
