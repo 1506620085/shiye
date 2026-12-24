@@ -13,6 +13,7 @@ const value=defineModel<string>({required:true})
 const emit=defineEmits<{change:[]}>()
 const trigger=ref<HTMLButtonElement>(),panel=ref<HTMLDivElement>()
 const open=ref(false)
+const nativePopover=typeof HTMLElement.prototype.showPopover==='function'
 const panelId=useId()
 const choice=computed(()=>props.options?.find(o=>o.id===value.value))
 const text=computed(()=>props.options?choice.value?.name||'请选择':value.value.replaceAll('-','/')||'选择日期')
@@ -31,22 +32,35 @@ function place(){
   el.style.top=Math.max(10,y)+'px'
   el.style.left=Math.max(10,Math.min(rect.left,innerWidth-10-el.offsetWidth))+'px'
 }
+function hide(){
+  if(nativePopover)panel.value?.hidePopover()
+  else {open.value=false;detach()}
+}
+function outside(e:Event){
+  if(e.target instanceof Node&&!trigger.value?.contains(e.target)&&!panel.value?.contains(e.target))hide()
+}
 function dismiss(){
-  panel.value?.hidePopover()
+  hide()
   trigger.value?.focus({preventScroll:true})
 }
 function scroll(e:Event){
   if(e.target instanceof Node&&panel.value?.contains(e.target))return
-  panel.value?.hidePopover()
+  hide()
 }
 function detach(){
   window.removeEventListener('resize',place)
   document.removeEventListener('scroll',scroll,true)
+  document.removeEventListener('pointerdown',outside,true)
+  document.removeEventListener('focusin',outside,true)
 }
 onUnmounted(detach)
 async function toggle(){
-  open.value=!!panel.value?.matches(':popover-open')
+  open.value=nativePopover?!!panel.value?.matches(':popover-open'):!open.value
   if(!open.value){detach();return}
+  if(!nativePopover){
+    document.addEventListener('pointerdown',outside,true)
+    document.addEventListener('focusin',outside,true)
+  }
   window.addEventListener('resize',place)
   document.addEventListener('scroll',scroll,true)
   await nextTick()
@@ -84,13 +98,13 @@ function keys(e:KeyboardEvent){
     <span v-if="!compact">{{label}}</span>
     <button type="button" ref="trigger" :class="[compact?'select':'pick-trigger field',{bad:invalid,blank:!value}]"
       :aria-label="label+'，'+text" :aria-expanded="open" aria-haspopup="dialog" :aria-invalid="!!invalid"
-      :popovertarget="panelId">
+      :popovertarget="nativePopover?panelId:undefined" @click="!nativePopover&&toggle()">
       <CalendarDays v-if="!options" class="icon"/>
       <Icon v-else-if="choice?.icon" :name="choice.icon"/>
       <Tag v-else-if="!compact" class="icon"/>
       <span class="truncate">{{text}}</span><ChevronDown class="icon arrow"/>
     </button>
-    <div :id="panelId" ref="panel" popover="auto" role="dialog" :aria-label="label" class="picker" :class="options?'choices':'calendar'"
+    <div :id="panelId" ref="panel" v-show="nativePopover||open" popover="auto" role="dialog" :aria-label="label" class="picker" :class="options?'choices':'calendar'"
       @toggle="toggle" @keydown="keys">
       <template v-if="options">
         <button v-for="o in options" :key="o.id" class="choice" type="button" :class="{chosen:value===o.id}"

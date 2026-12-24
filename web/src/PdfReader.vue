@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import {ref,onMounted,onBeforeUnmount,watch,nextTick} from 'vue'
 import {ZoomIn,ZoomOut} from 'lucide-vue-next'
-import {getDocument,GlobalWorkerOptions,type PDFDocumentProxy,type RenderTask} from 'pdfjs-dist'
-import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+// 兼容缺少 Promise.withResolvers 等新 API 的移动浏览器，主线程和 worker 使用同一构建。
+import {getDocument,GlobalWorkerOptions,type PDFDocumentProxy,type RenderTask} from 'pdfjs-dist/legacy/build/pdf.mjs'
+import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 
 GlobalWorkerOptions.workerSrc=worker
 const props=defineProps<{url:string;initialPage?:number}>()

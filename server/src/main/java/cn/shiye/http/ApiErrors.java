@@ -11,6 +11,7 @@ import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.util.DisconnectedClientHelper;
 import software.amazon.awssdk.core.exception.SdkException;
 
 @RestControllerAdvice
@@ -22,6 +23,10 @@ public class ApiErrors {
     ResponseEntity<Body> handle(Exception ex, HttpServletResponse res) {
         String requestId = res.getHeader("X-Request-Id");
         if (res.isCommitted()) {
+            if (DisconnectedClientHelper.isClientDisconnectedException(ex)) {
+                log.debug("client disconnected request={}",requestId);
+                return null;
+            }
             log.warn("stream failed request={} cause={}", requestId, ex.getClass().getSimpleName());
             return null;
         }

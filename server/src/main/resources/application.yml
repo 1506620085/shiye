@@ -15,7 +15,7 @@ spring:
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://192.168.5.35:5433/shiye}
     username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER:postgres}}
-    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD:postgres}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD}}
     hikari:
       maximum-pool-size: 6
       minimum-idle: 1
@@ -49,14 +49,14 @@ shiye:
     endpoint: ${RUSTFS_ENDPOINT:http://192.168.5.35:9000}
     region: ${RUSTFS_REGION:us-east-1}
     bucket: ${RUSTFS_BUCKET:shiye}
-    access-key: ${RUSTFS_ACCESS_KEY_ID:${RUSTFS_ACCESS_KEY:MYADMIN}}
-    secret-key: ${RUSTFS_SECRET_ACCESS_KEY:${RUSTFS_SECRET_KEY:rustfs123456}}
+    access-key: ${RUSTFS_ACCESS_KEY_ID:${RUSTFS_ACCESS_KEY}}
+    secret-key: ${RUSTFS_SECRET_ACCESS_KEY:${RUSTFS_SECRET_KEY}}
 
 ---
 spring:
   config:
     activate:
-      on-profile: local
+      on-profile: "local | default"
     import:
       - "optional:file:./deploy/.env.local[.properties]"
       - "optional:file:../deploy/.env.local[.properties]"
