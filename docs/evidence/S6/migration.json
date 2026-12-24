@@ -1,0 +1,156 @@
+[
+  {
+    "id": "e11b3620-66a2-43af-90ef-16ab97d52550",
+    "source": "我的原型资料库",
+    "rows": [
+      {
+        "seq": 0,
+        "state": "skipped",
+        "message": "改过的演示物品，需单独确认"
+      },
+      {
+        "seq": 1,
+        "state": "created",
+        "message": "物品与附件已写入"
+      },
+      {
+        "seq": 2,
+        "state": "skipped",
+        "message": "分类已存在，保留正式库图标"
+      },
+      {
+        "seq": 3,
+        "state": "skipped",
+        "message": "分类已存在，保留正式库图标"
+      },
+      {
+        "seq": 4,
+        "state": "skipped",
+        "message": "分类已存在，保留正式库图标"
+      },
+      {
+        "seq": 5,
+        "state": "skipped",
+        "message": "分类已存在，保留正式库图标"
+      },
+      {
+        "seq": 6,
+        "state": "skipped",
+        "message": "分类已存在，保留正式库图标"
+      }
+    ],
+    "audit": [
+      {
+        "seq": 1,
+        "category": "厨房电器",
+        "actualCategory": "厨房电器",
+        "expectedItem": true,
+        "actualItem": true,
+        "expectedBytes": 110168,
+        "actualBytes": 110168,
+        "expectedFiles": 1,
+        "actualFiles": 1,
+        "differences": []
+      }
+    ]
+  },
+  {
+    "id": "53f56c05-2a76-4c1c-b7a1-7d2cf79bd787",
+    "source": "手机",
+    "rows": [
+      {
+        "seq": 0,
+        "state": "merged",
+        "message": "仅合并收藏与最近查看"
+      },
+      {
+        "seq": 1,
+        "state": "skipped",
+        "message": "同名同型号，请确认是否另建物品"
+      }
+    ],
+    "audit": [
+      {
+        "seq": 0,
+        "category": "迁移数码",
+        "actualCategory": "迁移数码",
+        "expectedItem": true,
+        "actualItem": true,
+        "expectedBytes": 2767302,
+        "actualBytes": 2767302,
+        "expectedFiles": 5,
+        "actualFiles": 5,
+        "differences": []
+      }
+    ]
+  },
+  {
+    "id": "f78a7ba9-8d18-4004-9448-7f0c4a0c60e6",
+    "source": "电脑",
+    "rows": [
+      {
+        "seq": 0,
+        "state": "protected",
+        "message": "已变更、移除或被其他批次合并，保留现状"
+      },
+      {
+        "seq": 1,
+        "state": "reverted",
+        "message": "已移入回收站"
+      },
+      {
+        "seq": 2,
+        "state": "protected",
+        "message": "已变更、移除或被其他批次合并，保留现状"
+      },
+      {
+        "seq": 3,
+        "state": "skipped",
+        "message": "清单内来源编号重复"
+      },
+      {
+        "seq": 4,
+        "state": "skipped",
+        "message": "清单内来源编号重复"
+      },
+      {
+        "seq": 5,
+        "state": "skipped",
+        "message": "缺失分卷"
+      },
+      {
+        "seq": 6,
+        "state": "cancelled",
+        "message": "分类处理结果见分类清单"
+      }
+    ],
+    "audit": [
+      {
+        "seq": 0,
+        "category": "迁移数码",
+        "actualCategory": "迁移数码",
+        "expectedItem": true,
+        "actualItem": true,
+        "expectedBytes": 2767302,
+        "actualBytes": 2767302,
+        "expectedFiles": 5,
+        "actualFiles": 5,
+        "differences": []
+      },
+      {
+        "seq": 2,
+        "category": "迁移数码",
+        "actualCategory": "迁移数码",
+        "expectedItem": true,
+        "actualItem": true,
+        "expectedBytes": 110168,
+        "actualBytes": 110168,
+        "expectedFiles": 1,
+        "actualFiles": 1,
+        "differences": [
+          "购买、保修或退役信息不同"
+        ]
+      }
+    ]
+  }
+]

@@ -46,7 +46,7 @@ public final class ArchiveStore implements AutoCloseable {
         return path;
     }
     private static Path file(Path path) throws IOException {
-        if(!Files.isRegularFile(path,NOFOLLOW_LINKS))throw new IOException("MISSING_FILE");
+        if(!Files.isRegularFile(path,NOFOLLOW_LINKS))throw new NoSuchFileException(path.toString());
         return path;
     }
     static ArchiveStore forJob(Path root) throws IOException,InterruptedException {
@@ -93,7 +93,13 @@ public final class ArchiveStore implements AutoCloseable {
     static void check(Path path,Content expected) throws IOException {
         expected.check();
         if(Files.size(file(path))!=expected.bytes()||!digest(path).equals(expected))
-            throw new IOException("DIGEST_MISMATCH");
+            throw new IntegrityException();
+    }
+    static final class IntegrityException extends IOException {}
+    static final class InsufficientSpaceException extends IOException {}
+
+    static void requireSpace(long available,long required) throws InsufficientSpaceException {
+        if(available<required)throw new InsufficientSpaceException();
     }
     Path dump(UUID id) throws IOException {return file(directory(batches.resolve(id.toString())).resolve(DUMP));}
     Path object(Content content) throws IOException {
@@ -114,6 +120,7 @@ public final class ArchiveStore implements AutoCloseable {
             return 0;
         }
         Path temp=work.resolve(UUID.randomUUID()+".blob");
+        requireSpace(Files.getFileStore(work).getUsableSpace(),expected.bytes());
         try{
             try(var input=source.open()){
                 Files.copy(input,temp);
@@ -177,7 +184,7 @@ public final class ArchiveStore implements AutoCloseable {
     private Manifest read(Path dir,UUID id) throws IOException {
         Path list=file(directory(dir).resolve(MANIFEST));
         if(!digest(list).sha256().equals(Files.readString(file(dir.resolve(SEAL))).trim()))
-            throw new IOException("MANIFEST_MISMATCH");
+            throw new IntegrityException();
         var m=JSON.readValue(Files.readAllBytes(list),Manifest.class);
         if(m.format()!=1||!id.equals(m.id())||m.created()<=0||m.snapshot()==null)
             throw new IOException("BAD_MANIFEST");

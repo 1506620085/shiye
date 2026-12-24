@@ -41,6 +41,8 @@ public class MigrationCatalog {
         if (!valid(e.name(),64)||e.name().isBlank()||!valid(e.brand(),48)||!valid(e.model(),64)) return "名称、品牌或型号无效";
         if (e.priceFen()!=null&&(e.priceFen()<0||e.priceFen()>999999999999L)) return "金额超出范围";
         var today=LocalDate.now(clock);
+        for(LocalDate date:new LocalDate[]{e.purchasedOn(),e.warrantyUntil(),e.retiredOn()})
+            if(date!=null&&(date.getYear()<1||date.getYear()>9999))return "年份必须在 0001 至 9999 之间";
         if (e.purchasedOn()!=null&&(e.purchasedOn().isAfter(today)||
                 e.warrantyUntil()!=null&&e.warrantyUntil().isBefore(e.purchasedOn())||
                 e.retiredOn()!=null&&e.retiredOn().isBefore(e.purchasedOn()))) return "购买、退役和保修日期顺序错误";

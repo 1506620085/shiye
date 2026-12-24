@@ -115,6 +115,9 @@ public class ContentController {
         var disposition = (download ? ContentDisposition.attachment() : ContentDisposition.inline())
                 .filename(file.originalName,StandardCharsets.UTF_8).build();
         if (req.getMethod().equals("HEAD")) {
+            long actual=s3.headObject(b->b.bucket(bucket).key(file.objectKey)).contentLength();
+            if(actual!=size)throw new Problem(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "STORAGE_ERROR","原件长度异常，请核对存储");
             res.setContentType(file.mime);
             res.setContentLengthLong(size);
             res.setHeader("Content-Disposition",disposition.toString());

@@ -207,12 +207,23 @@ public class BackupController {
             else if(failure instanceof SQLException||failure instanceof org.springframework.dao.DataAccessException)
                 phase="数据库连接、归档或隔离库操作失败";
             else if(failure instanceof IllegalStateException)phase="原件状态或基线异常，请先核对存储";
-            else if(failure instanceof IOException)phase="归档文件、摘要或 PostgreSQL 工具异常";
+            else if(failure instanceof IOException io){
+                phase=ioFailure(io);
+            }
             else phase="任务未完成，请检查配置和介质";
             log.error("archive job={} cause={}",job.id(),error);
         }
         pending=new Completion(job.id(),state,phase,error);
         persistCompletion();
+    }
+    static String ioFailure(IOException failure){
+        if(failure instanceof ArchiveStore.InsufficientSpaceException)
+            return "备份介质空间不足，请释放空间后重试";
+        if(failure instanceof ArchiveStore.IntegrityException)
+            return "备份文件长度或摘要不符，请检查介质并保留其他副本";
+        if(failure instanceof NoSuchFileException)
+            return "归档或应用文件缺失，请检查备份介质和应用包";
+        return "归档文件或 PostgreSQL 工具异常，请检查介质和工具配置";
     }
     private void persistCompletion(){
         if(pending==null)return;

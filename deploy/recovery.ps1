@@ -12,7 +12,11 @@ if (-not $Directory -or -not [IO.Path]::IsPathRooted($Directory)) {
     throw 'Supply an absolute path to a dedicated archive directory.'
 }
 $Java = if ($Jdk) { Join-Path $Jdk 'bin\java.exe' } else { 'java.exe' }
-$Arguments = @('-jar', (Resolve-Path -LiteralPath $Jar).Path, '--shiye-recovery', $Action.ToLowerInvariant(), $Directory)
+$Arguments = @()
+if ([Console]::OutputEncoding.CodePage -eq 65001) {
+    $Arguments += @('-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8')
+}
+$Arguments += @('-jar', (Resolve-Path -LiteralPath $Jar).Path, '--shiye-recovery', $Action.ToLowerInvariant(), $Directory)
 if ($Action -notin @('init','list')) {
     if ($Batch -eq [guid]::Empty) { throw 'Supply -Batch with the archive UUID.' }
     $Arguments += $Batch.ToString()

@@ -42,7 +42,7 @@ function money(value:unknown,errors:string[]){
 function date(v:unknown,label:string,errors:string[]){
   if(v==null||v==='')return null
   const s=clean(v)
-  if(!/^\d{4}-\d\d-\d\d$/.test(s)||!Number.isFinite(Date.parse(s))||new Date(s).toISOString().slice(0,10)!==s){
+  if(!/^\d{4}-\d\d-\d\d$/.test(s)||s.startsWith('0000-')||!Number.isFinite(Date.parse(s))||new Date(s).toISOString().slice(0,10)!==s){
     errors.push(label+'无效');return null
   }
   return s

@@ -11,6 +11,7 @@ public final class Migration {
     public record Part(String name,String kind,long size,String digest) {}
     public record Entry(@NotBlank @Size(max=80) String key,boolean categoryOnly,boolean sample,
                         String name,String brand,String model,String category,String icon,
+                        @tools.jackson.databind.annotation.JsonDeserialize(using=cn.shiye.catalog.ItemController.PriceFen.class)
                         Long priceFen,LocalDate purchasedOn,LocalDate warrantyUntil,LocalDate retiredOn,
                         String retireReason,boolean favorite,long seen,long added,
                         @NotNull @Size(max=201) List<@NotNull Part> files,Part cover,
